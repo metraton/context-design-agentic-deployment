@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context Design & Agentic Deployment</title>
+  <style>
+    :root {
+      /* Day Mode - Sepia/Warm theme */
+      --day-background: #faf8f2;
+      --day-surface: #f5f3ed;
+      --day-card: #fefcf6;
+      --day-text-primary: #3c2f1f;
+      --day-text-secondary: #5a4835;
+      --day-text-muted: #8b7355;
+      --day-border: #d9d1c1;
+      --day-header-bg: #3c2f1f;
+      --day-header-text: #f5f3ed;
+      
+      /* Night Mode - Soft dark theme */
+      --night-background: #1a1a1a;
+      --night-surface: #2d2d2d;
+      --night-card: #252525;
+      --night-text-primary: #e8e6e0;
+      --night-text-secondary: #d0cdc4;
+      --night-text-muted: #a39d8b;
+      --night-border: #404040;
+      --night-header-bg: #1a1a1a;
+      --night-header-text: #e8e6e0;
+    }
+
+    /* Default to day mode */
+    [data-theme="day"], :root {
+      --background: var(--day-background);
+      --surface: var(--day-surface);
+      --card: var(--day-card);
+      --text-primary: var(--day-text-primary);
+      --text-secondary: var(--day-text-secondary);
+      --text-muted: var(--day-text-muted);
+      --border: var(--day-border);
+      --header-bg: var(--day-header-bg);
+      --header-text: var(--day-header-text);
+    }
+
+    [data-theme="night"] {
+      --background: var(--night-background);
+      --surface: var(--night-surface);
+      --card: var(--night-card);
+      --text-primary: var(--night-text-primary);
+      --text-secondary: var(--night-text-secondary);
+      --text-muted: var(--night-text-muted);
+      --border: var(--night-border);
+      --header-bg: var(--night-header-bg);
+      --header-text: var(--night-header-text);
+    }
+
+    * { 
+      box-sizing: border-box; 
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+    
+    html, body { height: 100%; }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.65;
+      background-color: var(--background);
+      color: var(--text-secondary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-size: 16px;
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface);
+    }
+
+    .lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 140px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .lang-toggle:hover {
+      background: var(--surface);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: clamp(1rem, 4vw, 3rem) auto;
+      padding: 0 clamp(1rem, 3vw, 1.5rem);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 3px 20px rgba(0,0,0,0.06);
+    }
+
+    header {
+      text-align: center;
+      padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 3vw, 1.5rem) 0;
+    }
+
+    header h3 {
+      display: block;
+      width: 100%;
+      margin: 0 0 1rem;
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background-color: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: left;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-weight: 400;
+    }
+
+    article {
+      padding: 1rem clamp(1rem, 3vw, 1.75rem) clamp(1.5rem, 4vw, 2.25rem);
+    }
+
+    h1, h2, h3 {
+      color: var(--text-primary);
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3.4vw, 2.1rem);
+      margin: 0 0 0.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: clamp(1.25rem, 2.8vw, 1.6rem);
+      margin: 1.5rem 0 0.75rem;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: clamp(0.95rem, 2.4vw, 1.05rem);
+      color: var(--text-muted);
+      margin: 0 0 1.25rem;
+      font-weight: 400;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: clamp(1.25rem, 4vw, 2rem) 0;
+    }
+
+    p {
+      margin: 0.8rem 0;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    ul {
+      margin: 0.6rem 0 1rem 0;
+      padding-left: 1.4rem;
+    }
+
+    li { 
+      margin: 0.4rem 0;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0;
+    }
+
+    .callout p {
+      margin: 0.5rem 0;
+    }
+
+    .callout ul {
+      margin: 0.5rem 0;
+    }
+
+    code {
+      background: var(--surface);
+      padding: 0.15em 0.4em;
+      border-radius: 3px;
+      font-size: 0.9em;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      color: var(--text-primary);
+    }
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    em {
+      color: var(--text-primary);
+      font-style: italic;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1rem 1rem 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    a { 
+      color: var(--text-primary); 
+      text-decoration: underline; 
+      text-decoration-thickness: 0.08em; 
+      text-underline-offset: 0.22em; 
+    }
+
+    .lang-status {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0.5rem clamp(1rem, 3vw, 1.5rem) 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      min-height: 1.1rem;
+      transition: color 0.3s ease;
+    }
+
+    /* File Structure Demo */
+    .file-structure-demo {
+      margin: 1.5rem 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1.5rem;
+      padding: 1rem 1.25rem;
+      align-items: start;
+    }
+
+    .demo-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .demo-badge {
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      width: fit-content;
+      opacity: 0.7;
+      margin-bottom: 0.25rem;
+    }
+
+    .demo-badge.before {
+      background: rgba(220, 38, 38, 0.08);
+      color: var(--text-muted);
+    }
+
+    .demo-badge.after {
+      background: rgba(34, 197, 94, 0.08);
+      color: var(--text-muted);
+    }
+
+    .demo-tree {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .demo-item {
+      color: var(--text-muted);
+    }
+
+    .demo-item.folder {
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .demo-item.file,
+    .demo-item.test,
+    .demo-item.plan {
+      color: var(--text-muted);
+      opacity: 0.75;
+    }
+
+    .demo-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: var(--text-muted);
+      opacity: 0.4;
+      padding-top: 1rem;
+    }
+
+    .demo-insight {
+      padding: 0.65rem 1rem;
+      background: var(--background);
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .demo-insight strong {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Subagents Grid */
+    .subagents-grid {
+      display: grid;
+      gap: 0.75rem;
+      margin: 1rem 0 1.5rem;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      grid-template-areas:
+        "lead lead lead"
+        "terraform devops gitops"
+        "aws . gcp";
+      justify-items: center;
+      align-items: start;
+    }
+
+    .subagent-box {
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-align: left;
+      white-space: normal;
+    }
+
+    .subagent-title {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .subagent-desc {
+      opacity: 0.9;
+    }
+
+    /* Grid placement for subagents */
+    .lead-agent { grid-area: lead; }
+    .subagent-box.terraform { grid-area: terraform; }
+    .subagent-box.devops { grid-area: devops; }
+    .subagent-box.gitops { grid-area: gitops; }
+    .subagent-box.aws { grid-area: aws; }
+    .subagent-box.gcp { grid-area: gcp; }
+
+    /* Box sizing and centering */
+    .subagent-box { width: 100%; max-width: 360px; }
+
+    .lead-agent {
+      width: 100%;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      text-align: center;
+    }
+    .lead-title {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0 0 0.3rem;
+    }
+    .lead-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      opacity: 0.9;
+      margin: 0;
+    }
+
+    @media (max-width: 768px) {
+      .subagent-box {
+        font-size: 0.7rem;
+        padding: 0.45rem 0.65rem;
+      }
+      .subagents-grid {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "lead"
+          "terraform"
+          "devops"
+          "gitops"
+          "aws"
+          "gcp";
+        justify-items: stretch;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .demo-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+      }
+      
+      .demo-arrow {
+        transform: rotate(90deg);
+        padding: 0.25rem 0;
+      }
+    }
+
+    /* Responsive typography */
+    @media (max-width: 480px) {
+      header h3 { font-size: 0.85rem; }
+      .theme-toggle {
+        top: 15px;
+        right: 15px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+    }
+
+    /* Smooth theme transition */
+    @media (prefers-reduced-motion: no-preference) {
+      *, *::before, *::after {
+        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+    }
+  </style>
+</head>
+<body data-theme="day" data-lang="en">
+  <button class="theme-toggle" id="theme-btn">
+    <span class="theme-icon">☀️</span>
+    <span class="theme-text">Modo Día</span>
+  </button>
+
+  <button class="lang-toggle" id="lang-btn">
+    <span class="lang-icon">🌐</span>
+    <span class="lang-text">EN</span>
+  </button>
+
+  
+
+  <div class="container">
+    <div class="card">
+      <header>
+        <h3 id="page-title" data-text-en="jaguilar@ai-context-ops ~/aaxis-ai % : Context Design &amp; Agentic" data-text-es="jaguilar@ai-context-ops ~/aaxis-ai % : Diseño de Contexto y Despliegue Agéntico">jaguilar@ai-context-ops ~/aaxis-ai % : Context Design &amp; Agentic</h3>
+      </header>
+      <article lang="en" data-lang-section="en">
+        <h2>From Idea to Initiative: AAXIS R&amp;D</h2>
+        <p>One day a ping hits my Teams channel: AAXIS R&amp;D needs an AI initiative deployed on <strong>GCP</strong> under our standards. I took it!. There were two paths: ship it the usual way (Terraform, CI/CD, GitOps, etc.) — or, since this is an AI initiative, why not try an <strong>agentic</strong> approach? My automation instinct chose the second. It was time to test AI in a real environment.</p>
+        <p>Two risks were obvious:</p>
+        <p><strong>Cultural</strong>: some are early adopters, others cautious; using AI can still raise eyebrows.</p>
+        <p><strong>Timeline/quality</strong>: if I bet on a new workflow and missed deadlines, the cost would be real. A subtler fear also hovered: deliver something shiny but hollow—the <strong>empty shell</strong> meme. I wanted the opposite: depth, tests, docs, standards.</p>
+        <p>So I set the bar: <strong>100% agentic with human supervision</strong>. If an agent could generate it or run it, I let it. My role would be design, guardrails, and verification.</p>
+
+        <hr />
+        <h2>From Prompt to Context: ContextOps – The Triad</h2>
+        <p>To plan this, I wasn't going to need "better prompts." I was going to need <strong>a whole context</strong>. And I called this <strong>ContextOps</strong>: design, govern, and deliver the right context. I encoded it as a <strong>Triad</strong> of rules in Cursor:</p>
+        <ul>
+          <li><strong>Coding Best Practices</strong> (<code>coding-best-practices.mdc</code>) – how everything must be written and structured: IaC, GitOps, containerization, CI/CD pipelines, artifact hygiene, naming/versioning, repo docs. In short: <em>implementation standards</em>.</li>
+          <li><strong>Planning &amp; Execution</strong> (<code>planning-execution.mdc</code>) – turn goals into <em>plans</em> and <em>atomic tasks</em> with their own <em>executable tests</em> (bash/CLI). Every task is born verifiable (bash, <code>gcloud</code>, <code>kubectl</code>, etc.). In short: <em>plan → tasks → tests</em>.</li>
+          <li><strong>Project Context</strong> (<code>project-context.mdc</code>) – the specific truth of the project: repo paths, resource names, deploy params, environments, dependencies, and <em>least‑privilege roles</em>. In short: <em>what is unique here and where to find it</em>.</li>
+        </ul>
+        <p>With the Triad in place, I used <strong>Cursor</strong> (with Claude Sonnet) as my execution agent: it read each task, did the job using bash commands, ran the tests, and at the end updated both the task and the plan. In parallel, <strong>Claude Desktop</strong> (with Claude Opus 4.1) + <strong>MCP FileSystem</strong> handled planning and generated tasks and tests. It worked – but it was <em>expensive</em> in tokens and attention. I was moving, just not efficiently enough.</p>
+
+        <hr />
+        <h2>From Plan to Task: Spec‑Kit in Action</h2>
+        <p>Pain focuses, token burn and context sprawl pushed me to <strong>systematize</strong>. I focused down on two lines of study: <strong>Self‑Driving Development</strong> and <strong>Context Engineering</strong>.</p>
+        <p>That's how I found <strong>Spec‑Kit</strong>: a spec‑driven flow—<code>/specify → /plan → /tasks</code>—to transform intent into <strong>atomic, testable tasks</strong>. I used my updated plan—built with Cursor + Claude—to answer Spec‑Kit's questions. The result was the backlog I had wanted all along: <strong>more specific, compact, and verifiable</strong>. Fewer stray files; more trace.</p>
+
+        <div class="file-structure-demo">
+          <div class="demo-grid">
+            <div class="demo-column">
+              <div class="demo-badge before">Before</div>
+              <div class="demo-tree">
+                <div class="demo-item">├── tasks/</div>
+                <div class="demo-item">│   ├── TASK-017-configure-flux.md</div>
+                <div class="demo-item">│   ├── TASK-018-gitrepository.md</div>
+                <div class="demo-item">│   ├── TASK-104-validate-chart.md</div>
+                <div class="demo-item">│   └── ...</div>
+                <div class="demo-item">├── tests/</div>
+                <div class="demo-item">│   ├── phase-1-validation.sh</div>
+                <div class="demo-item">│   ├── TASK-104-validation.sh</div>
+                <div class="demo-item">│   └── ...</div>
+                <div class="demo-item">└── project-plan.md</div>
+              </div>
+            </div>
+            <div class="demo-arrow">→</div>
+            <div class="demo-column">
+              <div class="demo-badge after">After</div>
+              <div class="demo-tree">
+                <div class="demo-item">specs/</div>
+                <div class="demo-item">└── 001-tcm-plan/</div>
+                <div class="demo-item">    ├── plan.md</div>
+                <div class="demo-item">    ├── tasks.md</div>
+                <div class="demo-item">    ├── spec.md</div>
+                <div class="demo-item">    └── quickstart.md</div>
+              </div>
+            </div>
+          </div>
+          <div class="demo-insight">
+            <strong>Before:</strong> Separate .md files, disconnected tests. <strong>After:</strong> One spec folder, one tasks.md, one plan.md.
+          </div>
+        </div>
+
+        <p>Even so, <strong>execution</strong> still burned tokens. The plan got great; the running needed to get smarter. All roads pointed to one thing: <strong>Claude Code</strong>.</p>
+
+        <hr />
+        <h2>Distributed Context: Subagents &amp; Routing</h2>
+        <p>As part of my research on <strong>context engineering</strong>, everything pointed to <strong>working with agents and subagents</strong>. That naturally led me to <strong>Claude Code</strong> for tighter and more controlled execution. The mission was: <em><strong>split context and specialize!</strong></em> I defined five <strong>subagents</strong>, each with project‑specific context and least‑privilege access:</p>
+        
+        <div class="subagents-grid">
+          <div class="lead-agent">
+            <div class="lead-title">CLAUDE CODE</div>
+            <div class="lead-subtitle">sub agents routing, task execution and plan handling</div>
+          </div>
+          <div class="subagent-box terraform"><div class="subagent-title">terraform-architect</div><div class="subagent-desc">Terraform infra changes. Plans first; modules; safe apply.</div></div>
+          <div class="subagent-box devops"><div class="subagent-title">devops-developer</div><div class="subagent-desc">Build and ship: Docker, CI workflows, artifacts, checks.</div></div>
+          <div class="subagent-box gitops"><div class="subagent-title">gitops-operator</div><div class="subagent-desc">GitOps releases with Flux/Argo; env overlays; health/rollback.</div></div>
+          <div class="subagent-box aws"><div class="subagent-title">aws-troubleshooter</div><div class="subagent-desc">AWS diagnostics (read-only): logs, status, IAM, endpoints.</div></div>
+          <div class="subagent-box gcp"><div class="subagent-title">gcp-troubleshooter</div><div class="subagent-desc">GCP/GKE diagnostics (read-only): gcloud+kubectl, health, logs.</div></div>
+        </div>
+        <p>With subagents in place, a new question appeared: <strong>who should run each task?</strong></p>
+        <p>I built a <strong>router</strong> that—<em>at task creation time</em>—reads the task description, computes weights to <strong>call the best subagent</strong> (with fallback and security tiers). To make that possible, I added <strong>commands</strong> and <strong>hooks</strong> as guardrails:</p>
+        <div class="callout">
+          <p><strong>Commands &amp; Hooks</strong></p>
+          <ul>
+            <li><strong>/enrich</strong> – injects metadata into the Spec‑Kit task template—metadata that helps decide which subagent to call. This command must be run before Spec‑Kit's <code>/tasks</code> command. Works well; just need to work on subagent selection weights.</li>
+            <li><strong>/new-task</strong> – add tasks on the fly (e.g., <code>T013B</code>) with the same enriched format.</li>
+            <li><strong>/save-session</strong> – inspired by Session Management APIs (Amazon Bedrock, OpenAI Agents SDK). Proposed by Claude after noticing lost context between sessions. Works well to persist full sessions; next step: optimize what loads automatically vs. on‑demand and how to bundle intelligently.</li>
+            <li><strong>Hooks</strong> – simple checks that run <em>before</em> or <em>after</em> each task: <em>dry‑run</em> (simulate without side effects), <em>allowlists</em> (restrict commands/files), and <em>confirmations</em> (ask for human approval).</li>
+          </ul>
+        </div>
+        <p>In short: with <strong>distributed context + subagents + routing + guardrails</strong>, execution became <strong>predictable and safer</strong>.</p>
+
+        <hr />
+        <h2>Beyond the Empty Shell</h2>
+        <p>With the enriched template in place, I ran Spec‑Kit's <code>/tasks</code> command. The LLM <strong>generated</strong> and <strong>completed</strong> tasks considering the metadata, and I started execution immediately. On screen it felt… like wow! Not just executing—it was revealing the whole reasoning chain: how it approached problems, investigated failures, and worked through solutions. Subagents did <strong>exactly</strong> their part—run commands and return outputs—while the <strong>primary LLM</strong> analyzed results and decided the next step.</p>
+        <p>Some tasks even moved <strong>in parallel</strong>, with multiple subagents active. Powerful, but <strong>not always stable</strong> (Claude Code occasionally hung or failed to callback). Still, the improvement was significant: longer working sessions that didn't exhaust quotas, and sustained execution flows without the model trailing off or needing hand-holding.</p>
+        <p><strong>Delivery was real</strong>: four applications, functional; <strong>end‑to‑end tests</strong>; repo <strong>documentation</strong>; GitOps releases and <strong>security standards</strong> in place. And crucially, the experience broke a myth for me: this isn't about a genie in a lamp. It's a tool—one that, with <strong>plan + context</strong>, can <strong>build</strong>.</p>
+        <p>I'm keeping a running list for the next iteration: validate session restores, compress context even further (JSON facts &gt; prose), tighten the router, port more validators, and add light metrics (tokens/iteration, time/task, first‑pass rate). But the headline stands: <strong>no genie, no empty shells—just systems that run because the context is right</strong>.</p>
+      </article>
+      <article lang="es" data-lang-section="es" hidden>
+        <h2>De la iniciativa a la idea: AAXIS R&amp;D</h2>
+        <p>Un día llega un mensaje en mi canal de Teams: El equipo de AAXIS R&amp;D necesita desplegar una iniciativa de IA en <strong>GCP</strong> bajo nuestros estándares. La tomé. Había dos caminos: desplegarla por la vía tradicional (Terraform, CI/CD, GitOps, etc.) o, dado que es una iniciativa de IA, ¿por qué no intentar un enfoque <strong>agéntico</strong>? Mi instinto de automatización eligió la segunda opción. Es tiempo de probar IA en un entorno real.</p>
+        <p>Eran evidentes dos riesgos:</p>
+        <p><strong>Cultural</strong>: algunos son "early adopters", otros más cautos; usar IA todavía levanta cejas.</p>
+        <p><strong>Tiempo/calidad</strong>: si apostaba por un flujo nuevo y fallaba en los plazos, el costo sería real. También sobrevolaba otro temor: entregar algo brillante pero vacío—el meme del <strong>cascarón vacío</strong>. Quería lo contrario: profundidad, pruebas, documentación, estándares.</p>
+        <p>Así que elevé la vara: <strong>100% agéntico con supervisión humana</strong>. Si un agente podía generarlo o ejecutarlo, lo dejaba hacerlo. Mi rol sería diseño, guardrails y verificación.</p>
+
+        <hr />
+        <h2>Del prompt al contexto: ContextOps – La Tríada</h2>
+        <p>Para planear esto no bastaba con "mejores prompts". Necesitaba <strong>todo un contexto</strong>. A eso le llamé <strong>ContextOps</strong>: diseñar, gobernar y entregar el contexto correcto. Lo codifiqué como una <strong>Tríada</strong> de reglas en Cursor:</p>
+        <ul>
+          <li><strong>Buenas prácticas de código</strong> (<code>coding-best-practices.mdc</code>) – cómo debe escribirse y estructurarse todo: IaC, GitOps, contenerización, pipelines de CI/CD, higiene de artefactos, nombres/versiones, documentación del repositorio. En resumen: <em>estándares de implementación</em>.</li>
+          <li><strong>Planificación y ejecución</strong> (<code>planning-execution.mdc</code>) – convertir objetivos en <em>planes</em> y en <em>tareas atómicas</em> con sus propias <em>pruebas ejecutables</em> (bash/CLI). Cada tarea nace verificable (bash, <code>gcloud</code>, <code>kubectl</code>, etc.). En resumen: <em>plan → tareas → pruebas</em>.</li>
+          <li><strong>Contexto del proyecto</strong> (<code>project-context.mdc</code>) – la verdad específica del proyecto: rutas del repositorio, nombres de recursos, parámetros de despliegue, entornos, dependencias y <em>roles de mínimo privilegio</em>. En resumen: <em>qué es único aquí y dónde encontrarlo</em>.</li>
+        </ul>
+        <p>Con la Tríada lista, usé <strong>Cursor</strong> (con Claude Sonnet) como agente de ejecución: leía cada tarea, hacía el trabajo con comandos bash, ejecutaba las pruebas y al final actualizaba la tarea y el plan. En paralelo, <strong>Claude Desktop</strong> (con Claude Opus 4.1) + <strong>MCP FileSystem</strong> se encargaban de planear y generar tareas y pruebas. Funcionó, pero fue <em>caro</em> en tokens y atención. Me estaba moviendo, sólo que no con la eficiencia suficiente.</p>
+
+        <hr />
+        <h2>Del plan a la tarea: Spec‑Kit en acción</h2>
+        <p>Largas sesiones de monitoreo y acompañamiento; el consumo de tokens y la dispersión del contexto me empujaron a <strong>sistematizar</strong>. Me concentré en dos líneas de estudio: <strong>Self‑Driving Development</strong> y <strong>Context Engineering</strong>.</p>
+        <p>Así llegué a <strong>Spec‑Kit</strong>: un flujo guiado por especificaciones—<code>/specify → /plan → /tasks</code>—para transformar la intención en <strong>tareas atómicas y comprobables</strong>. Usé mi plan actualizado—creado con Cursor + Claude—para responder las preguntas de Spec‑Kit. El resultado fue el backlog que siempre quise: <strong>más específico, compacto y verificable</strong>. Menos archivos sueltos; más traza.</p>
+
+        <div class="file-structure-demo">
+          <div class="demo-grid">
+            <div class="demo-column">
+              <div class="demo-badge before">Antes</div>
+              <div class="demo-tree">
+                <div class="demo-item">├── tasks/</div>
+                <div class="demo-item">│   ├── TASK-017-configure-flux.md</div>
+                <div class="demo-item">│   ├── TASK-018-gitrepository.md</div>
+                <div class="demo-item">│   ├── TASK-104-validate-chart.md</div>
+                <div class="demo-item">│   └── ...</div>
+                <div class="demo-item">├── tests/</div>
+                <div class="demo-item">│   ├── phase-1-validation.sh</div>
+                <div class="demo-item">│   ├── TASK-104-validation.sh</div>
+                <div class="demo-item">│   └── ...</div>
+                <div class="demo-item">└── project-plan.md</div>
+              </div>
+            </div>
+            <div class="demo-arrow">→</div>
+            <div class="demo-column">
+              <div class="demo-badge after">Después</div>
+              <div class="demo-tree">
+                <div class="demo-item">specs/</div>
+                <div class="demo-item">└── 001-tcm-plan/</div>
+                <div class="demo-item">    ├── plan.md</div>
+                <div class="demo-item">    ├── tasks.md</div>
+                <div class="demo-item">    ├── spec.md</div>
+                <div class="demo-item">    └── quickstart.md</div>
+              </div>
+            </div>
+          </div>
+          <div class="demo-insight">
+            <strong>Antes:</strong> Archivos .md separados, pruebas desconectadas. <strong>Después:</strong> Una carpeta de specs, un tasks.md, un plan.md.
+          </div>
+        </div>
+
+        <p>Aun así, la <strong>ejecución</strong> seguía consumiendo tokens. El plan quedó excelente; la ejecución necesitaba ser más inteligente. Todas las señales apuntaban a una cosa: <strong>Claude Code</strong>.</p>
+
+        <hr />
+        <h2>Contexto distribuido: subagentes y ruteo</h2>
+        <p>Como parte de mi investigación en <strong>context engineering</strong>, todo indicaba que debía <strong>trabajar con agentes y subagentes</strong>. Eso me llevó naturalmente a <strong>Claude Code</strong> para lograr una ejecución más precisa y controlada. La misión era: <em><strong>¡divide el contexto y especializa!</strong></em> Definí cinco <strong>subagentes</strong>, cada uno con contexto específico del proyecto y acceso de mínimo privilegio:</p>
+
+        <div class="subagents-grid">
+          <div class="lead-agent">
+            <div class="lead-title">CLAUDE CODE</div>
+            <div class="lead-subtitle">enrutamiento de subagentes, ejecución de tareas y manejo del plan</div>
+          </div>
+          <div class="subagent-box terraform"><div class="subagent-title">terraform-architect</div><div class="subagent-desc">Infra con Terraform. Plan primero; módulos; apply seguro.</div></div>
+          <div class="subagent-box devops"><div class="subagent-title">devops-developer</div><div class="subagent-desc">Contenedores y CI/CD: Docker, workflows, artefactos y checks.</div></div>
+          <div class="subagent-box gitops"><div class="subagent-title">gitops-operator</div><div class="subagent-desc">Releases GitOps con Flux/Argo; overlays por entorno; salud/rollback.</div></div>
+          <div class="subagent-box aws"><div class="subagent-title">aws-troubleshooter</div><div class="subagent-desc">Diagnóstico AWS (solo lectura): logs, estado, IAM, endpoints.</div></div>
+          <div class="subagent-box gcp"><div class="subagent-title">gcp-troubleshooter</div><div class="subagent-desc">Diagnóstico GCP/GKE (solo lectura): gcloud+kubectl, salud y logs.</div></div>
+        </div>
+        <p>Con los subagentes listos, surgió una nueva pregunta: <strong>¿quién debería ejecutar cada tarea?</strong></p>
+        <p>Construí un <strong>router</strong> que—<em>en el momento de crear la tarea</em>—lee la descripción, calcula pesos y <strong>llama al mejor subagente</strong> (con fallback y niveles de seguridad). Para hacerlo posible añadí <strong>comandos</strong> y <strong>hooks</strong> como guardrails:</p>
+        <div class="callout">
+          <p><strong>Comandos y Hooks</strong></p>
+          <ul>
+            <li><strong>/enrich</strong> – inyecta metadatos en la plantilla de tareas de Spec‑Kit; metadatos que ayudan a decidir qué subagente llamar. Este comando debe ejecutarse antes de <code>/tasks</code> de Spec‑Kit. Funciona bien; sólo necesito trabajar un poco más en los pesos de selección de subagentes.</li>
+            <li><strong>/new-task</strong> – agrega tareas sobre la marcha (por ejemplo, <code>T013B</code>) con el mismo formato enriquecido.</li>
+            <li><strong>/save-session</strong> – inspirado en las APIs de administración de sesiones (Amazon Bedrock, OpenAI Agents SDK). Claude lo propuso en el proceso de creación de estas reglas. Funciona para persistir sesiones completas; siguiente paso: optimizar qué se carga automáticamente vs. bajo demanda y cómo agrupar inteligentemente.</li>
+            <li><strong>Hooks</strong> – verificaciones simples que corren <em>antes</em> o <em>después</em> de cada tarea: <em>dry-run</em> (simula sin efectos), <em>allowlists</em> (restringe comandos/archivos) y <em>confirmations</em> (pide aprobación humana).</li>
+          </ul>
+        </div>
+        <p>En resumen: con <strong>contexto distribuido + subagentes + ruteo + guardrails</strong>, la ejecución se volvió <strong>predecible y segura</strong>.</p>
+
+        <hr />
+        <h2>Más allá de la cascarón vacío</h2>
+        <p>Con la plantilla enriquecida lista, ejecuté <code>/tasks</code> de Spec‑Kit. El LLM <strong>generó</strong> y <strong>completó</strong> las tareas considerando los metadatos, y comencé la ejecución de inmediato. En pantalla se sentía como... ¡wow! No sólo ejecutaba, también mostraba toda la cadena de razonamiento: cómo abordaba problemas, investigaba fallas y construía soluciones. Los subagentes hacían <strong>exactamente</strong> su parte—correr comandos y devolver salidas—mientras el <strong>LLM primario</strong> analizaba resultados y decidía el siguiente paso.</p>
+        <p>Algunas tareas incluso avanzaban <strong>en paralelo</strong>, con múltiples subagentes activos. Potente, pero <strong>no siempre estable</strong> (Claude Code a veces se colgaba o no respondía). Aun así, la mejora fue grande: sesiones más largas sin agotar cuotas y flujos sostenidos sin que el modelo se distrajera ni pidiera guía constante.</p>
+        <p><strong>La entrega fue real</strong>: cuatro aplicaciones funcionales; <strong>pruebas end‑to‑end</strong>; documentación del repositorio; releases GitOps y <strong>estándares de seguridad</strong> aplicados. Y, sobre todo, rompió un mito: esto no es un genio en la lámpara. Es una herramienta que, con <strong>plan + contexto</strong>, <strong>construye</strong>.</p>
+        <p>Mantengo una lista abierta para la siguiente iteración: validar la restauración de sesiones, comprimir aún más el contexto (<strong>JSON facts &gt; prose</strong>), afinar el router, portar más validadores y añadir métricas ligeras (tokens/iteración, tiempo/tarea, tasa de primer intento). Pero el titular se mantiene: <strong>ni genio ni cáscaras vacías—sólo sistemas que funcionan porque el contexto es correcto</strong>.</p>
+      </article>
+      <div class="footer">
+        <p lang="en" data-lang-section="en">Monochrome, responsive, and context‑first. © Jorge Aguilar</p>
+        <p lang="es" data-lang-section="es" hidden>Monocromático, responsivo y con el contexto primero. © Jorge Aguilar</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('theme-btn');
+      const langBtn = document.getElementById('lang-btn');
+      const langText = langBtn.querySelector('.lang-text');
+      const langStatus = document.getElementById('lang-status');
+      const pageTitle = document.getElementById('page-title');
+      const languageSections = document.querySelectorAll('[data-lang-section]');
+      const languageStorageKey = 'context-design-active-lang';
+
+      themeBtn.addEventListener('click', toggleTheme);
+      langBtn.addEventListener('click', toggleLanguage);
+
+      loadTheme();
+      initializeLanguage();
+      bindSystemThemeListener();
+
+      function toggleTheme() {
+        const body = document.body;
+        const themeIcon = document.querySelector('.theme-icon');
+        const themeText = document.querySelector('.theme-text');
+
+        const currentTheme = body.getAttribute('data-theme');
+        const newTheme = currentTheme === 'day' ? 'night' : 'day';
+
+        body.setAttribute('data-theme', newTheme);
+
+        if (newTheme === 'night') {
+          themeIcon.textContent = '🌙';
+          themeText.textContent = 'Modo Noche';
+        } else {
+          themeIcon.textContent = '☀️';
+          themeText.textContent = 'Modo Día';
+        }
+
+        localStorage.setItem('theme', newTheme);
+      }
+
+      function loadTheme() {
+        const savedTheme = localStorage.getItem('theme');
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+        const theme = savedTheme || systemTheme;
+
+        document.body.setAttribute('data-theme', theme);
+
+        const themeIcon = document.querySelector('.theme-icon');
+        const themeText = document.querySelector('.theme-text');
+
+        if (theme === 'night') {
+          themeIcon.textContent = '🌙';
+          themeText.textContent = 'Modo Noche';
+        } else {
+          themeIcon.textContent = '☀️';
+          themeText.textContent = 'Modo Día';
+        }
+      }
+
+      function bindSystemThemeListener() {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const handler = () => {
+          if (!localStorage.getItem('theme')) {
+            loadTheme();
+          }
+        };
+
+        if (typeof mediaQuery.addEventListener === 'function') {
+          mediaQuery.addEventListener('change', handler);
+        } else if (typeof mediaQuery.addListener === 'function') {
+          mediaQuery.addListener(handler);
+        }
+      }
+
+      function toggleLanguage() {
+        const current = document.body.getAttribute('data-lang') || 'en';
+        const next = current === 'en' ? 'es' : 'en';
+        applyLanguage(next);
+      }
+
+      function initializeLanguage() {
+        const savedLang = localStorage.getItem(languageStorageKey);
+        const initialLang = savedLang === 'es' ? 'es' : 'en';
+        applyLanguage(initialLang);
+      }
+
+      function applyLanguage(lang) {
+        document.body.setAttribute('data-lang', lang);
+        document.documentElement.lang = lang;
+
+        languageSections.forEach((section) => {
+          const sectionLang = section.getAttribute('data-lang-section');
+          section.hidden = sectionLang !== lang;
+        });
+
+        updateLangButtonLabel(lang);
+        localStorage.setItem(languageStorageKey, lang);
+        if (pageTitle) {
+          const titleText = lang === 'es' ? pageTitle.dataset.textEs : pageTitle.dataset.textEn;
+          pageTitle.textContent = titleText;
+        }
+      }
+
+      function updateLangButtonLabel(activeLang) {
+        if (activeLang === 'es') {
+          langText.textContent = 'EN';
+          langBtn.setAttribute('aria-label', 'Cambiar a inglés');
+        } else {
+          langText.textContent = 'ES';
+          langBtn.setAttribute('aria-label', 'Switch to Spanish');
+        }
+      }
+
+      function updateStatus(message) {
+        if (langStatus) {
+          langStatus.textContent = message;
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
